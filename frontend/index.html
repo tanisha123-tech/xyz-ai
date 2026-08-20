@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>XYZ AI - Voice Assistant</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background: white;
+            width: 500px;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.15);
+            text-align: center;
+        }
+
+        h1 {
+            margin-bottom: 5px;
+        }
+
+        #status {
+            color: #666;
+            margin: 20px;
+        }
+
+        #output {
+            min-height: 100px;
+            padding: 15px;
+            background: #f1f1f1;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        button {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 18px;
+            background: #222;
+            color: white;
+        }
+
+        button:hover {
+            opacity: 0.8;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🤖 XYZ AI</h1>
+
+    <p>School AI Voice Assistant</p>
+
+    <div id="status">
+        Click the microphone and speak
+    </div>
+
+    <div id="output">
+        Your conversation will appear here.
+    </div>
+
+    <button onclick="startListening()">
+        🎤 Speak
+    </button>
+
+</div>
+
+<script>
+
+const API_URL = "http://127.0.0.1:8000";
+
+
+// ======================================================
+// SPEECH TO TEXT
+// ======================================================
+
+function startListening() {
+
+    const SpeechRecognition =
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+
+        alert(
+            "Speech recognition is not supported. " +
+            "Please use Google Chrome or Microsoft Edge."
+        );
+
+        return;
+    }
+
+    const recognition = new SpeechRecognition();
+
+    recognition.lang = "en-IN";
+    recognition.interimResults = false;
+    recognition.continuous = false;
+
+    document.getElementById("status").innerText =
+        "🎤 Listening...";
+
+    recognition.start();
+
+    recognition.onresult = function(event) {
+
+        const text =
+            event.results[0][0].transcript;
+
+        document.getElementById("output").innerHTML =
+            "<b>You:</b> " + text;
+
+        document.getElementById("status").innerText =
+            "🤖 XYZ AI is thinking...";
+
+        sendToAI(text);
+    };
+
+    recognition.onerror = function(event) {
+
+        document.getElementById("status").innerText =
+            "❌ Microphone error: " + event.error;
+    };
+}
+
+
+// ======================================================
+// SEND TO XYZ AI
+// ======================================================
+
+async function sendToAI(message) {
+
+    try {
+
+        const response = await fetch(
+            API_URL + "/voice-chat",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    message: message
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+
+            throw new Error(
+                data.detail || "AI request failed"
+            );
+        }
+
+        const aiResponse = data.response;
+
+        document.getElementById("output").innerHTML +=
+            "<br><br><b>XYZ AI:</b> " +
+            aiResponse;
+
+        document.getElementById("status").innerText =
+            "🔊 Speaking...";
+
+        speak(aiResponse);
+
+    }
+
+    catch(error) {
+
+        console.error(error);
+
+        document.getElementById("status").innerText =
+            "❌ " + error.message;
+    }
+}
+
+
+// ======================================================
+// TEXT TO SPEECH
+// ======================================================
+
+function speak(text) {
+
+    const speech =
+        new SpeechSynthesisUtterance(text);
+
+    speech.lang = "en-IN";
+    speech.rate = 1;
+    speech.pitch = 1;
+
+    speech.onend = function() {
+
+        document.getElementById("status").innerText =
+            "Click the microphone to speak again.";
+    };
+
+    window.speechSynthesis.speak(speech);
+}
+
+</script>
+
+</body>
+</html>
