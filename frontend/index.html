@@ -1,58 +1,85 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>XYZ AI - Voice Assistant</title>
+    <title>XYZ AI - School Assistant</title>
 
     <style>
         body {
             font-family: Arial, sans-serif;
             background: #f4f6f8;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
             margin: 0;
+            padding: 30px;
         }
 
         .container {
+            max-width: 700px;
+            margin: auto;
             background: white;
-            width: 500px;
             padding: 30px;
             border-radius: 15px;
             box-shadow: 0 5px 25px rgba(0,0,0,0.15);
-            text-align: center;
         }
 
         h1 {
-            margin-bottom: 5px;
+            text-align: center;
         }
 
-        #status {
-            color: #666;
-            margin: 20px;
-        }
-
-        #output {
-            min-height: 100px;
-            padding: 15px;
-            background: #f1f1f1;
+        .chat {
+            height: 350px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
             border-radius: 10px;
-            margin: 20px 0;
-            text-align: left;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .message {
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 10px;
+        }
+
+        .user {
+            background: #e8f0fe;
+            text-align: right;
+        }
+
+        .ai {
+            background: #f1f1f1;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 10px;
+        }
+
+        input {
+            flex: 1;
+            padding: 14px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 16px;
         }
 
         button {
-            padding: 15px 30px;
+            padding: 12px 18px;
             border: none;
-            border-radius: 30px;
+            border-radius: 8px;
             cursor: pointer;
-            font-size: 18px;
             background: #222;
             color: white;
         }
 
-        button:hover {
-            opacity: 0.8;
+        .voice {
+            width: 100%;
+            margin-top: 15px;
+            background: #444;
+        }
+
+        #status {
+            text-align: center;
+            color: #666;
+            margin: 15px;
         }
     </style>
 </head>
@@ -63,19 +90,41 @@
 
     <h1>🤖 XYZ AI</h1>
 
-    <p>School AI Voice Assistant</p>
+    <p style="text-align:center;">
+        AI-Powered School Assistant
+    </p>
 
-    <div id="status">
-        Click the microphone and speak
+    <div id="chat" class="chat">
+
+        <div class="message ai">
+            <b>XYZ AI:</b>
+            Hello! I'm XYZ AI. How can I help you today?
+        </div>
+
     </div>
 
-    <div id="output">
-        Your conversation will appear here.
+    <div class="input-area">
+
+        <input
+            id="message"
+            type="text"
+            placeholder="Ask something..."
+            onkeydown="if(event.key === 'Enter') sendMessage()"
+        >
+
+        <button onclick="sendMessage()">
+            Send
+        </button>
+
     </div>
 
-    <button onclick="startListening()">
+    <button class="voice" onclick="startListening()">
         🎤 Speak
     </button>
+
+    <div id="status">
+        Type a message or use your microphone.
+    </div>
 
 </div>
 
@@ -84,64 +133,26 @@
 const API_URL = "http://127.0.0.1:8000";
 
 
-// ======================================================
-// SPEECH TO TEXT
-// ======================================================
+// =====================================================
+// CHAT
+// =====================================================
 
-function startListening() {
+async function sendMessage() {
 
-    const SpeechRecognition =
-        window.SpeechRecognition ||
-        window.webkitSpeechRecognition;
+    const input = document.getElementById("message");
 
-    if (!SpeechRecognition) {
+    const message = input.value.trim();
 
-        alert(
-            "Speech recognition is not supported. " +
-            "Please use Google Chrome or Microsoft Edge."
-        );
-
+    if (!message) {
         return;
     }
 
-    const recognition = new SpeechRecognition();
+    addMessage("You", message, "user");
 
-    recognition.lang = "en-IN";
-    recognition.interimResults = false;
-    recognition.continuous = false;
+    input.value = "";
 
     document.getElementById("status").innerText =
-        "🎤 Listening...";
-
-    recognition.start();
-
-    recognition.onresult = function(event) {
-
-        const text =
-            event.results[0][0].transcript;
-
-        document.getElementById("output").innerHTML =
-            "<b>You:</b> " + text;
-
-        document.getElementById("status").innerText =
-            "🤖 XYZ AI is thinking...";
-
-        sendToAI(text);
-    };
-
-    recognition.onerror = function(event) {
-
-        document.getElementById("status").innerText =
-            "❌ Microphone error: " + event.error;
-    };
-}
-
-
-// ======================================================
-// SEND TO XYZ AI
-// ======================================================
-
-async function sendToAI(message) {
+        "🤖 XYZ AI is thinking...";
 
     try {
 
@@ -163,55 +174,110 @@ async function sendToAI(message) {
         const data = await response.json();
 
         if (!response.ok) {
-
             throw new Error(
-                data.detail || "AI request failed"
+                data.detail || "Request failed"
             );
         }
 
-        const aiResponse = data.response;
-
-        document.getElementById("output").innerHTML +=
-            "<br><br><b>XYZ AI:</b> " +
-            aiResponse;
-
-        document.getElementById("status").innerText =
-            "🔊 Speaking...";
-
-        speak(aiResponse);
-
-    }
-
-    catch(error) {
-
-        console.error(error);
+        addMessage(
+            "XYZ AI",
+            data.response,
+            "ai"
+        );
 
         document.getElementById("status").innerText =
-            "❌ " + error.message;
+            "Ready";
+
+    } catch (error) {
+
+        addMessage(
+            "Error",
+            error.message,
+            "ai"
+        );
+
+        document.getElementById("status").innerText =
+            "❌ Request failed";
     }
 }
 
 
-// ======================================================
-// TEXT TO SPEECH
-// ======================================================
+// =====================================================
+// ADD MESSAGE
+// =====================================================
 
-function speak(text) {
+function addMessage(sender, text, type) {
 
-    const speech =
-        new SpeechSynthesisUtterance(text);
+    const chat = document.getElementById("chat");
 
-    speech.lang = "en-IN";
-    speech.rate = 1;
-    speech.pitch = 1;
+    const message = document.createElement("div");
 
-    speech.onend = function() {
+    message.className =
+        "message " + type;
 
-        document.getElementById("status").innerText =
-            "Click the microphone to speak again.";
+    message.innerHTML =
+        "<b>" + sender + ":</b> " + text;
+
+    chat.appendChild(message);
+
+    chat.scrollTop = chat.scrollHeight;
+}
+
+
+// =====================================================
+// VOICE INPUT
+// =====================================================
+
+function startListening() {
+
+    const SpeechRecognition =
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+
+        alert(
+            "Speech recognition is not supported. " +
+            "Use Chrome or Edge."
+        );
+
+        return;
+    }
+
+    const recognition =
+        new SpeechRecognition();
+
+    recognition.lang = "en-IN";
+
+    recognition.interimResults = false;
+
+    recognition.continuous = false;
+
+    document.getElementById("status").innerText =
+        "🎤 Listening...";
+
+    recognition.start();
+
+
+    recognition.onresult = function(event) {
+
+        const text =
+            event.results[0][0].transcript;
+
+        document.getElementById("message").value =
+            text;
+
+        sendMessage();
+
     };
 
-    window.speechSynthesis.speak(speech);
+
+    recognition.onerror = function(event) {
+
+        document.getElementById("status").innerText =
+            "❌ Microphone error: " +
+            event.error;
+    };
 }
 
 </script>
